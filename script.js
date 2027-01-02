@@ -14,31 +14,33 @@ addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)retu
 const up=h=>gsap.fromTo($$('.w>span',h),{yPercent:130},{yPercent:0,delay:h.closest('.open')&&scrollY<40?1.7:0,duration:1.2,ease:'expo.out',stagger:.07,overwrite:true});
 if(!still){const seen=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){up(e.target);seen.unobserve(e.target)}}),{rootMargin:'0px 0px -10% 0px'});$$('.rise').forEach(h=>{gsap.set($$('.w>span',h),{yPercent:130});seen.observe(h)})}
 
-// films: a phone gets the tall cut, a computer the wide one
-const cut=()=>matchMedia('(max-width:900px) and (orientation:portrait)').matches?'tall':'wide';
+// films: a phone gets a lighter file of the same film, a computer the full one
+const cut=()=>matchMedia('(max-width:900px) and (orientation:portrait)').matches?'phone':'wide';
 let want=!still;const play=v=>{v.muted=v.defaultMuted=true;if(want)v.play().catch(()=>{})};
-const put=(v,k)=>{v.dataset.k=k;const src=`video/${k}-${cut()}.mp4`;v.poster=`img/${k}-${cut()}.webp`;if(v.getAttribute('src')!==src)v.src=src};
+const put=(v,k)=>{v.dataset.k=k;const src=`video/${k}-${cut()}.mp4`;v.poster=`img/${k}-wide.webp`;if(v.getAttribute('src')!==src)v.src=src};
 const trail=$('#trail');let first=true;if(trail){put(trail,'trail');play(trail);const stop=$('.stop');
   new IntersectionObserver(([e])=>{first=e.isIntersecting;first?play(trail):trail.pause()}).observe(trail);
   stop.addEventListener('click',()=>{want=!want;want?play(trail):trail.pause()});
   const tell=()=>{trail.closest('.open').classList.toggle('stopped',!want);stop.setAttribute('aria-label',want?'Pause the film':'Play the film')};tell();stop.addEventListener('click',tell);
-  if(!still)gsap.to(trail,{scale:1.12,yPercent:7,ease:'none',scrollTrigger:{trigger:'.open',start:'top top',end:'bottom top',scrub:true}})}
+  if(!still)gsap.matchMedia().add('(min-width:901px)',()=>{gsap.to(trail,{scale:1.12,yPercent:7,ease:'none',scrollTrigger:{trigger:'.open',start:'top top',end:'bottom top',scrub:true}})})}
 // each project fills the screen, opening from a slit
 const reel=$('.reel');if(reel){const sc=$$('.sc'),v=sc.map(s=>$('video',s)),tx=sc.map(s=>$('.tx',s)),ix=$$('.idx a'),N=sc.length,span=N-.35;let on=-2;
-  v.forEach(x=>x.poster=`img/${x.dataset.k}-${cut()}.webp`);
+  v.forEach(x=>x.poster=`img/${x.dataset.k}-wide.webp`);
   const go=()=>{const r=reel.getBoundingClientRect(),H=$('.st').offsetHeight,T=r.top>0?0:-r.top/(r.height-H)*span,come=clamp(1-r.top/H),cur=r.top<H*1.5&&r.bottom>0?Math.min(N-1,Math.floor(T+.25)):-1;
     if(cur<0&&on<0)return;
     sc.forEach((s,i)=>{const o=i?ease(clamp((T-i+.42)/.42)):1,last=i===N-1,gone=last?0:ease(clamp((T-i-.58)/.42));s.style.visibility=o>0&&gone<1?'visible':'hidden';s.style.clipPath=o<1?`inset(${50*(1-o)}% 0)`:'none';
-      if(!still)v[i].style.transform=`scale(${1.14-.14*(i?o:ease(come))+gone*.08})`;tx[i].style.opacity=(i?clamp((o-.55)/.45):1)*(1-clamp(gone*2.2));if(!still)tx[i].style.transform=`translateY(${(i?1-o:0)*60-gone*50}px)`;tx[i].style.pointerEvents=i===cur?'':'none';tx[i].inert=cur>=0&&i!==cur;ix[i].style.setProperty('--p',clamp((T-i+.25)/(last?.9:1)))});
+      if(!still)v[i].style.transform=cut()==='phone'?'':`scale(${1.14-.14*(i?o:ease(come))+gone*.08})`;tx[i].style.opacity=(i?clamp((o-.55)/.45):1)*(1-clamp(gone*2.2));if(!still)tx[i].style.transform=`translateY(${(i?1-o:0)*60-gone*50}px)`;tx[i].style.pointerEvents=i===cur?'':'none';tx[i].inert=cur>=0&&i!==cur;ix[i].style.setProperty('--p',clamp((T-i+.25)/(last?.9:1)))});
     if(cur!==on){on=cur;ix.forEach((a,i)=>a.classList.toggle('on',i===cur));v.forEach((x,i)=>{if(cur>=0&&Math.abs(i-cur)<2){put(x,x.dataset.k);play(x)}else x.pause()})}};
   addEventListener('scroll',go,{passive:true});addEventListener('resize',go);go();
-  let was=cut();addEventListener('resize',()=>{if(cut()===was)return;was=cut();if(trail){put(trail,'trail');if(first)play(trail)}v.forEach(x=>{if(x.src){put(x,x.dataset.k);if(on>=0)play(x)}else x.poster=`img/${x.dataset.k}-${was}.webp`})});
+  let was=cut();addEventListener('resize',()=>{if(cut()===was)return;was=cut();if(trail){put(trail,'trail');if(first)play(trail)}v.forEach(x=>{if(x.src){put(x,x.dataset.k);if(on>=0)play(x)}})});
   // some phones wait for the first touch before a film may play
   for(const n of['touchend','click'])addEventListener(n,()=>{if(first&&trail.paused)play(trail);if(on>=0&&v[on].paused)play(v[on])},{passive:true})}
-$$('.contact .bg video').forEach(v=>{v.poster=`img/${v.dataset.k}-${cut()}.webp`;new IntersectionObserver(([e])=>{if(e.isIntersecting&&!still){put(v,v.dataset.k);play(v)}else v.pause()}).observe(v)});
+$$('.contact .bg video').forEach(v=>{v.poster=`img/${v.dataset.k}-wide.webp`;new IntersectionObserver(([e])=>{if(e.isIntersecting&&!still){put(v,v.dataset.k);play(v)}else v.pause()}).observe(v)});
 // photos: tabs, arrows, drag, and a large view
 const track=$('.track');if(track){const figs=$$('figure',track),tabs=$$('.tabs button'),pic=figs.map(f=>$('img,video',f)),view=$('#view'),box=$('.big1',view),pad=()=>parseFloat(getComputedStyle(track).paddingLeft),to=x=>track.scrollTo({left:x,behavior:still?'auto':'smooth'});
-  const slide=()=>{const L=track.scrollLeft,W=innerWidth,end=L>track.scrollWidth-track.clientWidth-8;let k=figs[0].dataset.k;figs.forEach((f,i)=>{const x=f.offsetLeft-L;if(x<W*.4)k=f.dataset.k;if(!still&&x<W&&x+f.offsetWidth>0)pic[i].style.transform=`translateX(${((x+f.offsetWidth/2)/W-.5)*-9}%)`});if(end)k=figs.at(-1).dataset.k;tabs.forEach(b=>{b.classList.toggle('on',b.dataset.k===k);b.setAttribute('aria-pressed',b.dataset.k===k)})};
+  const slide=()=>{const L=track.scrollLeft,W=innerWidth,end=L>track.scrollWidth-track.clientWidth-8;let k=figs[0].dataset.k;figs.forEach((f,i)=>{const x=f.offsetLeft-L;if(x<W*.4)k=f.dataset.k;if(!still&&!phone.matches&&x<W&&x+f.offsetWidth>0)pic[i].style.transform=`translateX(${((x+f.offsetWidth/2)/W-.5)*-9}%)`});if(end)k=figs.at(-1).dataset.k;tabs.forEach(b=>{b.classList.toggle('on',b.dataset.k===k);b.setAttribute('aria-pressed',b.dataset.k===k)})};
+  // fetch the whole row before it is reached, so that a swipe never shows an empty box
+  const near=new IntersectionObserver(([e])=>{if(!e.isIntersecting)return;near.disconnect();$$('img',track).forEach(i=>i.loading='eager')},{rootMargin:'120% 0px'});near.observe(track);
   track.addEventListener('scroll',slide,{passive:true});addEventListener('resize',slide);slide();
   tabs.forEach(b=>b.addEventListener('click',()=>to(figs.find(f=>f.dataset.k===b.dataset.k).offsetLeft-pad())));
   $$('.arr button').forEach((b,i)=>b.addEventListener('click',()=>to(track.scrollLeft+(i?1:-1)*innerWidth*.7)));
@@ -68,18 +70,25 @@ if(!still){const m=phone.matches,sc=(trigger,start,end)=>({trigger,start,end,scr
     const lines=$$('.nh,.metro').map(e=>{const l=e.getTotalLength();gsap.set(e,{strokeDasharray:l,strokeDashoffset:l});return[e,l]}),later=$$('.later'),spots=$$('.spot');later.concat(spots).forEach(e=>e.classList.add('later','wait'));
     const o={k:0};gsap.to(o,{k:1,ease:'none',scrollTrigger:{trigger:'.ring svg',start:'top 78%',end:m?'bottom 45%':'bottom 70%',scrub:.6},onUpdate(){road.style.strokeDashoffset=n*(1-o.k);const p=road.getPointAtLength(n*o.k);car.setAttribute('transform',`translate(${p.x} ${p.y})`);towns.forEach((g,i)=>g.classList.toggle('on',o.k>=at[i]-.01));lines.forEach(([e,l])=>e.style.strokeDashoffset=l*(1-clamp((o.k-.35)/.4)));spots.forEach(e=>e.classList.toggle('wait',o.k<.5));later.forEach(e=>e.classList.toggle('wait',o.k<.85))}})}
   $$('.big').forEach(b=>gsap.fromTo($$('.x',b),{opacity:.16},{opacity:1,stagger:.1,ease:'none',scrollTrigger:sc(b,'top 82%','bottom 55%')}));
-  const vb=$('.visit .bg img');if(vb)gsap.fromTo(vb,{yPercent:-7,scale:1.12},{yPercent:7,scale:1,ease:'none',scrollTrigger:sc('.visit','top bottom','bottom top')});
-  $$('.why figure').forEach(p=>gsap.fromTo($('img',p),{scale:1.25},{scale:1,ease:'none',scrollTrigger:sc(p,'top bottom','bottom 60%')}));
+  const vb=$('.visit .bg img');if(vb&&!m)gsap.fromTo(vb,{yPercent:-7,scale:1.12},{yPercent:7,scale:1,ease:'none',scrollTrigger:sc('.visit','top bottom','bottom top')});
+  if(!m)$$('.why figure').forEach(p=>gsap.fromTo($('img',p),{scale:1.25},{scale:1,ease:'none',scrollTrigger:sc(p,'top bottom','bottom 60%')}));
   const line=$('.visit ol');if(line)gsap.fromTo(line,{'--p':0},{'--p':1,ease:'none',scrollTrigger:sc(line,'top 82%',m?'bottom 60%':'top 30%')});
   $$('.near li,.next>div,.visit li>*,.why dl>div,blockquote,.jobs li,details').forEach(x=>gsap.from(x,{y:30,opacity:0,duration:1,ease:'power3.out',clearProps:'transform,opacity',scrollTrigger:{trigger:x,start:'top 93%'}}));
   gsap.from('.talk li',{y:60,opacity:0,duration:1,stagger:.09,ease:'back.out(1.6)',clearProps:'transform,opacity',scrollTrigger:{trigger:'.talk',start:'top 85%'}});
   document.fonts?.ready.then(()=>ScrollTrigger.refresh());addEventListener('load',()=>ScrollTrigger.refresh())}
 
-// forms go to the client's own inboxes; the preview copy does not send
-$$('form').forEach(f=>f.addEventListener('submit',async e=>{e.preventDefault();const n=$('.note',f),b=$('button',f);n.className='w note';
-  if('preview' in body.dataset){n.textContent='Preview only: this form starts sending once the site is live.';return}
+// forms go to the client's own inboxes; the booking form also opens WhatsApp with the same words.
+// WhatsApp never lets a website send by itself: the visitor presses send there.
+const waLink=f=>{const d=new FormData(f),rows=[['Name','name'],['Phone','phone'],['Email','email'],['Project','project'],['Preferred day','preferred_day'],['Message','message']].map(([t,k])=>{let v=(d.get(k)||'').trim();if(k==='preferred_day'&&v)v=v.split('-').reverse().join('-');return v&&`${t}: ${v}`}).filter(Boolean);
+  return `https://wa.me/${f.dataset.wa}?text=${encodeURIComponent('Hello GSR GRAND, I want to book a site visit.\n\n'+rows.join('\n'))}`};
+$$('form').forEach(f=>f.addEventListener('submit',async e=>{e.preventDefault();const n=$('.note',f),b=$('button',f),test='preview' in body.dataset;n.className='w note';
+  const data=new FormData(f),wa=f.dataset.wa&&waLink(f);
+  const say=t=>{n.textContent=t;if(wa){const a=document.createElement('a');a.href=wa;a.target='_blank';a.rel='noopener';a.textContent='Open WhatsApp again';n.append(' ',a)}};
+  // opened straight from the tap, so that phones do not block it
+  if(wa)window.open(wa,'_blank','noopener');
+  if(test)return say('Preview only: the email starts going out once the site is live.');
   b.disabled=true;n.textContent='Sending…';
-  try{const r=await fetch(f.action,{method:'POST',body:new FormData(f),headers:{Accept:'application/json'}});if(!r.ok)throw 0;n.textContent=f.dataset.ok;f.reset()}catch{n.classList.add('bad');n.textContent='This could not be sent. Please call us on 99948 16781.'}
+  try{const r=await fetch(f.action,{method:'POST',body:data,headers:{Accept:'application/json'},keepalive:true});if(!r.ok)throw 0;say(f.dataset.ok);f.reset()}catch{n.classList.add('bad');say(wa?'The email could not be sent. Please press send in WhatsApp, or call us on 99948 16781.':'This could not be sent. Please call us on 99948 16781.')}
   b.disabled=false}));
 for(const day of $$('input[type=date]')){const d=new Date;day.min=[d.getFullYear(),d.getMonth()+1,d.getDate()].map(x=>String(x).padStart(2,'0')).join('-')}
 })();
